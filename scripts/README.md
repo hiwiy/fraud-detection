@@ -18,6 +18,7 @@ The project focuses on:
 * Handling severe class imbalance
 * Fraud classification modeling
 * Model evaluation using metrics appropriate for imbalanced datasets
+* Explanning and making the model's decision tranparent using SHAP, which determines the features and how they contribute to the models prediction.
 
 ---
 
@@ -52,14 +53,15 @@ fraud-detection/
 │   ├── eda-fraud-data.ipynb
 │   ├── eda-creditcard.ipynb
 │   ├── feature-engineering.ipynb
-│   
+│   ├── modeling.ipynb
+│   └── shap-explainability.ipynb
 ├── src/
 │   ├── data_cleaning.py
 │   ├── eda.py
 │   ├── geolocation.py
 │   ├── feature_engineering.py
 │   ├── preprocessing.py
-│  
+│   └── model_evaluation.py
 ├── models/
 ├── tests/
 ├── requirements.txt
@@ -234,6 +236,223 @@ Benefits:
 
 ---
 
+## Models Evaluated
+
+### Logistic Regression
+
+Used as an interpretable baseline model.
+
+### Random Forest
+
+Used to capture nonlinear relationships and feature interactions.
+
+### XGBoost
+
+Used as the final boosting-based ensemble model.
+
+---
+
+## Model Performance
+
+### Test Set Results
+
+| Model               | F1 Score | AUC-PR |
+| ------------------- | -------- | ------ |
+| Logistic Regression | 0.615    | 0.659  |
+| Random Forest       | 0.599    | 0.703  |
+| XGBoost             | 0.685    | 0.705  |
+
+### Cross Validation Results
+
+| Model               | Mean F1 | Mean AUC-PR |
+| ------------------- | ------- | ----------- |
+| Logistic Regression | 0.760   | 0.906       |
+| Random Forest       | 0.862   | 0.969       |
+
+---
+
+## Model Selection
+
+XGBoost was selected as the final model because it achieved:
+
+* Highest F1 Score
+* Highest Precision-Recall AUC
+* Strong fraud detection capability
+* Ability to capture nonlinear fraud behavior
+
+---
+# Task 3: Model Explainability
+
+## Explainability Objective
+
+Fraud detection systems operate in high-stakes financial environments where model decisions must be transparent and interpretable.
+
+To understand the factors influencing fraud predictions, SHAP (SHapley Additive exPlanations) was applied to the selected XGBoost model.
+
+The analysis provides both:
+
+* Global explanations (feature importance across the entire dataset)
+* Local explanations (individual transaction-level explanations)
+
+---
+
+## SHAP Summary Analysis
+
+SHAP summary plots were generated to evaluate the overall impact of each feature on fraud predictions.
+
+### Top 10 Most Important Features
+
+| Rank | Feature                  | Importance |
+| ---- | ------------------------ | ---------- |
+| 1    | device_transaction_count | 1.423      |
+| 2    | time_since_signup        | 0.589      |
+| 3    | day_of_week              | 0.434      |
+| 4    | hour_of_day              | 0.320      |
+| 5    | country_United States    | 0.140      |
+| 6    | age                      | 0.137      |
+| 7    | sex_M                    | 0.104      |
+| 8    | purchase_value           | 0.080      |
+| 9    | sex_F                    | 0.074      |
+| 10   | country_Unknown          | 0.051      |
+
+---
+
+## SHAP Interpretation
+
+### Device Transaction Count
+
+The most influential predictor was device_transaction_count.
+
+Transactions originating from devices associated with many purchases significantly increased fraud probability.
+
+This finding aligns with the exploratory analysis where fraudulent transactions were commonly linked to devices reused across multiple transactions.
+
+---
+
+### Time Since Signup
+
+The second most important feature was time_since_signup.
+
+Fraudulent purchases frequently occurred immediately after account creation, while legitimate users generally exhibited much longer account histories before making purchases.
+
+This behavior is consistent with common fraud patterns where attackers create accounts solely to execute rapid fraudulent transactions.
+
+---
+
+### Temporal Features
+
+Features such as hour_of_day and day_of_week contributed meaningfully to fraud prediction.
+
+The model identified differences in transaction timing between fraudulent and legitimate activity.
+
+---
+
+### Geographic Features
+
+Country-level information obtained through IP geolocation contributed to fraud detection performance.
+
+This indicates that geographic context provides additional information useful for identifying suspicious transactions.
+
+---
+
+### Demographic Features
+
+Demographic variables such as age and gender contributed less to prediction performance compared to behavioral and device-related features.
+
+This suggests that transaction behavior is a stronger indicator of fraud than customer demographics.
+
+---
+
+## Local Explanations
+
+Individual SHAP waterfall plots were generated for:
+
+* True Positive transaction
+* False Positive transaction
+* False Negative transaction
+
+These plots demonstrated how specific feature values influenced individual fraud predictions and provided transparency into model decisions.
+
+---
+
+# Business Recommendations
+
+Based on the findings from feature importance analysis and SHAP explanations, the following recommendations are proposed.
+
+## 1. Apply Enhanced Verification to Newly Created Accounts
+
+Transactions occurring shortly after account registration should trigger additional verification procedures such as:
+
+* Multi-factor authentication
+* Device verification
+* Manual review for high-value purchases
+
+This recommendation is supported by the strong predictive power of time_since_signup.
+
+---
+
+## 2. Implement Device-Based Risk Scoring
+
+Devices associated with unusually high transaction counts should be assigned elevated fraud risk scores.
+
+Potential actions include:
+
+* Device fingerprinting
+* Transaction velocity monitoring
+* Device reputation scoring
+
+Device reuse was identified as the strongest fraud indicator in the model.
+
+---
+
+## 3. Strengthen Geographic Risk Monitoring
+
+Transactions originating from high-risk regions or unknown locations should receive additional scrutiny.
+
+Possible controls include:
+
+* Geo-risk scoring
+* Adaptive authentication
+* Region-specific fraud thresholds
+
+---
+
+## 4. Incorporate Behavioral Fraud Rules
+
+Behavioral patterns such as transaction timing and purchasing behavior should be integrated into real-time fraud monitoring systems.
+
+Behavioral indicators consistently outperformed demographic attributes.
+
+---
+
+## 5. Prioritize Explainable Fraud Detection
+
+Financial institutions should complement predictive models with explainability tools such as SHAP to ensure transparency, facilitate investigations, and support regulatory compliance.
+
+---
+
+# Conclusion
+
+This project developed an end-to-end fraud detection pipeline for both e-commerce and credit card transaction data.
+
+The workflow included:
+
+* Data cleaning and preprocessing
+* Exploratory data analysis
+* Geolocation enrichment
+* Feature engineering
+* Class imbalance handling using SMOTE
+* Model training and evaluation
+* Explainable AI using SHAP
+
+Among the evaluated models, XGBoost achieved the strongest overall performance with:
+
+* F1 Score: 0.685
+* Precision-Recall AUC: 0.705
+
+SHAP analysis revealed that device reuse and rapid post-signup purchasing behavior are the most influential drivers of fraudulent activity.
+
+The resulting system demonstrates how machine learning and explainable AI can be combined to support accurate, transparent, and actionable fraud detection in financial services.
 
 
 ## Technologies Used
@@ -287,3 +506,4 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
+---
